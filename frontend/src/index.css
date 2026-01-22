@@ -1,0 +1,218 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom base styles */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ocean-50 text-ocean-900 font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display font-bold;
+  }
+}
+
+/* Custom component classes */
+@layer components {
+  /* Primary Button */
+  .btn-primary {
+    @apply bg-ocean-600 hover:bg-ocean-700 text-white font-semibold py-2 px-4 rounded-lg
+           transition-all duration-200 shadow-md hover:shadow-lg
+           focus:outline-none focus:ring-2 focus:ring-ocean-500 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Secondary Button */
+  .btn-secondary {
+    @apply bg-white hover:bg-ocean-50 text-ocean-700 font-semibold py-2 px-4 rounded-lg
+           border-2 border-ocean-200 hover:border-ocean-300
+           transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-ocean-500 focus:ring-offset-2;
+  }
+
+  /* Danger Button */
+  .btn-danger {
+    @apply bg-coral-500 hover:bg-coral-600 text-white font-semibold py-2 px-4 rounded-lg
+           transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-coral-500 focus:ring-offset-2;
+  }
+
+  /* Card Component */
+  .card {
+    @apply bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden;
+  }
+
+  /* Input Field */
+  .input-field {
+    @apply w-full px-4 py-2 border border-ocean-200 rounded-lg
+           focus:outline-none focus:ring-2 focus:ring-ocean-500 focus:border-transparent
+           placeholder:text-ocean-400 transition-all duration-200;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-green-100 text-green-800;
+  }
+
+  .badge-warning {
+    @apply badge bg-yellow-100 text-yellow-800;
+  }
+
+  .badge-danger {
+    @apply badge bg-red-100 text-red-800;
+  }
+
+  .badge-info {
+    @apply badge bg-ocean-100 text-ocean-800;
+  }
+
+  /* Container */
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Section */
+  .section {
+    @apply py-12 md:py-16 lg:py-20;
+  }
+
+  /* Gradient backgrounds */
+  .bg-gradient-ocean {
+    @apply bg-gradient-to-br from-ocean-500 via-ocean-600 to-ocean-700;
+  }
+
+  .bg-gradient-sunset {
+    @apply bg-gradient-to-r from-coral-400 via-coral-500 to-sand-400;
+  }
+
+  /* Loading shimmer effect */
+  .shimmer {
+    @apply bg-gradient-to-r from-ocean-100 via-ocean-50 to-ocean-100 bg-[length:200%_100%] animate-shimmer;
+  }
+}
+
+/* Custom utilities */
+@layer utilities {
+  /* Text gradient */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-ocean-600 to-seafoam-500;
+  }
+
+  /* Scrollbar styling */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.ocean.300') transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: theme('colors.ocean.300');
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: theme('colors.ocean.400');
+  }
+
+  /* Hide scrollbar */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Wave animation for decorative elements */
+.wave-decoration {
+  position: relative;
+  overflow: hidden;
+}
+
+.wave-decoration::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23ffffff' fill-opacity='1' d='M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E") no-repeat bottom;
+  background-size: cover;
+}
+
+/* Price tag styling */
+.price-tag {
+  @apply inline-flex items-center gap-1 font-bold text-ocean-700;
+}
+
+.price-tag .currency {
+  @apply text-sm font-normal text-ocean-500;
+}
+
+/* Out of stock overlay */
+.out-of-stock-overlay {
+  @apply absolute inset-0 bg-ocean-900/60 flex items-center justify-center;
+}
+
+.out-of-stock-text {
+  @apply bg-coral-500 text-white px-4 py-2 rounded-lg font-bold transform -rotate-12;
+}
+
+/* Low stock indicator */
+.low-stock-indicator {
+  @apply flex items-center gap-1 text-yellow-600 text-sm font-medium;
+}
+
+/* Quantity selector styling */
+.quantity-btn {
+  @apply w-8 h-8 flex items-center justify-center rounded-full
+         bg-ocean-100 hover:bg-ocean-200 text-ocean-700
+         transition-colors duration-200 font-bold;
+}
+
+/* Product card hover effect */
+.product-card-hover {
+  @apply transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300;
+}
+
+/* Navigation active state */
+.nav-link {
+  @apply relative text-ocean-700 hover:text-ocean-900 font-medium transition-colors duration-200;
+}
+
+.nav-link.active::after {
+  content: '';
+  @apply absolute -bottom-1 left-0 right-0 h-0.5 bg-ocean-500 rounded-full;
+}
+
+/* Mobile menu animations */
+.mobile-menu-enter {
+  @apply transform -translate-x-full;
+}
+
+.mobile-menu-enter-active {
+  @apply transform translate-x-0 transition-transform duration-300 ease-out;
+}
+
+.mobile-menu-exit-active {
+  @apply transform -translate-x-full transition-transform duration-300 ease-in;
+}

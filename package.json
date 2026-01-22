@@ -1,0 +1,30 @@
+{
+  "name": "mumbai-fresh-catch",
+  "version": "1.0.0",
+  "description": "Mumbai Fresh Catch - Local Seafood E-commerce Platform",
+  "scripts": {
+    "start": "node backend/server.js",
+    "server": "cd backend && npm run dev",
+    "client": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "build": "cd frontend && npm install && npm run build",
+    "heroku-postbuild": "cd frontend && npm install && npm run build"
+  },
+  "engines": {
+    "node": "18.x"
+  },
+  "keywords": [
+    "seafood",
+    "ecommerce",
+    "mumbai",
+    "fishing",
+    "react",
+    "express"
+  ],
+  "author": "Mumbai Fresh Catch",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
