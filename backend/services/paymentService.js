@@ -159,8 +159,17 @@ const simulateMockPayment = (mockOrderId) => {
  * @returns {boolean} Whether webhook is valid
  */
 const verifyWebhookSignature = (body, signature) => {
+  // In mock mode, reject external webhooks entirely
+  // Mock payment flow uses verifyPayment endpoint directly, not webhooks
   if (MOCK_MODE) {
-    return true; // Accept all webhooks in mock mode
+    console.log('⚠️ Webhook rejected: Running in mock mode');
+    return false;
+  }
+
+  // Verify webhook secret is configured
+  if (!process.env.RAZORPAY_WEBHOOK_SECRET || isPlaceholderKey(process.env.RAZORPAY_WEBHOOK_SECRET)) {
+    console.error('⚠️ RAZORPAY_WEBHOOK_SECRET not configured');
+    return false;
   }
 
   try {

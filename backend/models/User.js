@@ -80,7 +80,16 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    minlength: [6, 'Password must be at least 6 characters'],
+    minlength: [12, 'Password must be at least 12 characters'],
+    validate: {
+      validator: function(v) {
+        if (!v) return true; // Allow no password for Google OAuth users
+        // Require: 1 uppercase, 1 lowercase, 1 number, 1 special char
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+\-=\[\]{}|;:',.<>\/\\])[A-Za-z\d@$!%*?&#^()_+\-=\[\]{}|;:',.<>\/\\]{12,}$/;
+        return passwordRegex.test(v);
+      },
+      message: 'Password must contain at least 1 uppercase, 1 lowercase, 1 number, and 1 special character'
+    },
     select: false
   },
   role: {

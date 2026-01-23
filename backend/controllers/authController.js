@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const { generateToken } = require('../middleware/auth');
+const { generateToken, createSession, revokeSession } = require('../middleware/auth');
 const { OAuth2Client } = require('google-auth-library');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -54,6 +54,9 @@ const googleAuth = async (req, res) => {
     // Generate JWT token
     const token = generateToken(user._id);
 
+    // Create session with device tracking
+    await createSession(user._id, token, req);
+
     res.json({
       success: true,
       message: 'Login successful',
@@ -66,8 +69,7 @@ const googleAuth = async (req, res) => {
           profilePicture: user.profilePicture,
           phone: user.phone,
           phoneVerified: user.phoneVerified,
-          role: user.role,
-          addresses: user.addresses
+          role: user.role
         }
       }
     });
@@ -119,6 +121,9 @@ const adminLogin = async (req, res) => {
 
     // Generate token
     const token = generateToken(user._id);
+
+    // Create session with device tracking
+    await createSession(user._id, token, req);
 
     res.json({
       success: true,
@@ -251,15 +256,18 @@ const sendPhoneOTP = async (req, res) => {
       phoneOTP: { code: otp, expiresAt }
     });
 
-    // In mock mode, return OTP in response (remove in production)
+    // In mock mode, log OTP to console only (never expose in response)
     const isMockMode = process.env.SMS_ENABLED !== 'true';
+
+    if (isMockMode) {
+      console.log(`[MOCK SMS] OTP for ${phone}: ${otp}`);
+    }
 
     res.json({
       success: true,
       message: isMockMode
-        ? `OTP sent (Mock Mode - OTP: ${otp})`
-        : 'OTP sent to your phone number',
-      ...(isMockMode && { mockOTP: otp }) // Only in mock mode
+        ? 'OTP sent (Mock Mode - check server console)'
+        : 'OTP sent to your phone number'
     });
   } catch (error) {
     console.error('Send OTP Error:', error);
@@ -431,14 +439,27 @@ const setDefaultAddress = async (req, res) => {
   }
 };
 
-// @desc    Logout (client-side token removal)
+// @desc    Logout - revokes current session token
 // @route   POST /api/auth/logout
 // @access  Private
 const logout = async (req, res) => {
-  res.json({
-    success: true,
-    message: 'Logged out successfully'
-  });
+  try {
+    // Revoke the current session token
+    if (req.token) {
+      await revokeSession(req.token);
+    }
+
+    res.json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  } catch (error) {
+    console.error('Logout Error:', error);
+    res.json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  }
 };
 
 module.exports = {

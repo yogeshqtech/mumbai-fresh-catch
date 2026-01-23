@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
+const { validate, validations } = require('../middleware/validators');
+const { orderLimiter, apiLimiter } = require('../middleware/rateLimiter');
 const {
   createOrder,
   verifyPayment,
@@ -13,7 +15,10 @@ const {
 // All routes require authentication
 router.use(protect);
 
-router.post('/', createOrder);
+// Apply API rate limiting
+router.use(apiLimiter);
+
+router.post('/', orderLimiter, validations.createOrder, validate, createOrder);
 router.get('/', getOrders);
 router.get('/:orderId', getOrderById);
 router.post('/:orderId/verify-payment', verifyPayment);
