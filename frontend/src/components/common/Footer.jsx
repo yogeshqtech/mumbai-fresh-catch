@@ -11,7 +11,7 @@ const Footer = () => {
     phone: '+91 9876543210',
     email: 'contact@mumbaifreshcatch.com',
     address: 'Versova Fishing Village, Mumbai',
-    operatingHours: '6:00 AM - 8:00 PM',
+    operatingHours: ['6:00 AM - 8:00 PM'],
     socialLinks: {
       whatsapp: '',
       instagram: '',
@@ -187,7 +187,14 @@ const Footer = () => {
             <div className="mt-4 p-3 bg-ocean-800 rounded-lg">
               <p className="text-ocean-300 text-xs">
                 <strong className="text-white">Delivery Hours:</strong><br />
-                {settings.operatingHours}
+                {Array.isArray(settings.operatingHours)
+                  ? settings.operatingHours.map((hours, index) => (
+                      <span key={index}>
+                        {hours}
+                        {index < settings.operatingHours.length - 1 && <br />}
+                      </span>
+                    ))
+                  : settings.operatingHours}
               </p>
             </div>
           </div>

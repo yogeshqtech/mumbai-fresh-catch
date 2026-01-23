@@ -40,7 +40,12 @@ const AdminSettings = () => {
       setLoading(true);
       const response = await adminAPI.getSettings();
       if (response.data.success) {
-        setSettings(response.data.data);
+        const data = response.data.data;
+        // Convert operatingHours array to newline-separated string for textarea
+        if (Array.isArray(data.operatingHours)) {
+          data.operatingHours = data.operatingHours.join('\n');
+        }
+        setSettings(data);
       }
     } catch (error) {
       console.error('Error fetching settings:', error);
@@ -74,7 +79,17 @@ const AdminSettings = () => {
     setSaving(true);
 
     try {
-      const response = await adminAPI.updateSettings(settings);
+      // Prepare settings for submission
+      const settingsToSave = {
+        ...settings,
+        // Convert operatingHours from newline-separated string to array
+        operatingHours: settings.operatingHours
+          .split('\n')
+          .map(line => line.trim())
+          .filter(line => line !== '')
+      };
+
+      const response = await adminAPI.updateSettings(settingsToSave);
       if (response.data.success) {
         toast.success('Settings saved successfully');
       }
@@ -263,14 +278,17 @@ const AdminSettings = () => {
                   <label className="block text-sm font-medium text-ocean-700 mb-1">
                     Operating Hours
                   </label>
-                  <input
-                    type="text"
+                  <textarea
                     name="operatingHours"
                     value={settings.operatingHours}
                     onChange={handleChange}
                     className="input-field"
-                    placeholder="e.g., 6:00 AM - 8:00 PM"
+                    rows={3}
+                    placeholder="e.g., Mon-Fri: 6:00 AM - 8:00 PM&#10;Saturday: 7:00 AM - 6:00 PM&#10;Sunday: Closed"
                   />
+                  <p className="text-xs text-ocean-500 mt-1">
+                    Enter each time slot on a new line
+                  </p>
                 </div>
               </div>
             </div>

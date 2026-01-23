@@ -53,10 +53,10 @@ const settingsSchema = new mongoose.Schema({
     min: [0, 'Minimum order amount cannot be negative']
   },
 
-  // Operating hours
+  // Operating hours (array to support multiple lines)
   operatingHours: {
-    type: String,
-    default: '6:00 AM - 8:00 PM'
+    type: [String],
+    default: ['6:00 AM - 8:00 PM']
   },
 
   // Social links

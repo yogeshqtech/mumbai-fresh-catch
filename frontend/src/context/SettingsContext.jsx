@@ -15,7 +15,7 @@ const defaultSettings = {
   email: 'contact@mumbaifreshcatch.com',
   address: 'Versova Fishing Village, Mumbai',
   minOrderAmount: 0,
-  operatingHours: '6:00 AM - 8:00 PM',
+  operatingHours: ['6:00 AM - 8:00 PM'],
   socialLinks: {
     facebook: '',
     instagram: '',
