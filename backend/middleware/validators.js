@@ -46,23 +46,26 @@ const validations = {
     query('category')
       .optional()
       .trim()
-      .isMongoId()
-      .withMessage('Invalid category ID'),
+      .isLength({ max: 100 })
+      .withMessage('Category slug too long'),
     query('page')
       .optional()
       .isInt({ min: 1 })
       .withMessage('Page must be a positive integer'),
     query('limit')
       .optional()
-      .isInt({ min: 1, max: 50 })
-      .withMessage('Limit must be between 1 and 50')
+      .isInt({ min: 1, max: 100 })
+      .withMessage('Limit must be between 1 and 100')
   ],
 
-  // Product ID validation
+  // Product ID or slug validation
   productId: [
     param('id')
-      .isMongoId()
-      .withMessage('Invalid product ID')
+      .trim()
+      .notEmpty()
+      .withMessage('Product ID or slug is required')
+      .isLength({ max: 100 })
+      .withMessage('Product ID or slug too long')
   ],
 
   // Order validation
