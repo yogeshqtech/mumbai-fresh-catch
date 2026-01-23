@@ -22,7 +22,13 @@ const AdminSettings = () => {
     email: '',
     address: '',
     minOrderAmount: 0,
-    operatingHours: ''
+    operatingHours: '',
+    socialLinks: {
+      whatsapp: '',
+      instagram: '',
+      facebook: '',
+      twitter: ''
+    }
   });
 
   useEffect(() => {
@@ -49,6 +55,17 @@ const AdminSettings = () => {
     setSettings(prev => ({
       ...prev,
       [name]: type === 'number' ? parseFloat(value) || 0 : value
+    }));
+  };
+
+  const handleSocialChange = (e) => {
+    const { name, value } = e.target;
+    setSettings(prev => ({
+      ...prev,
+      socialLinks: {
+        ...prev.socialLinks,
+        [name]: value
+      }
     }));
   };
 
@@ -300,6 +317,75 @@ const AdminSettings = () => {
                     onChange={handleChange}
                     className="input-field"
                     rows={2}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Social Links */}
+            <div className="card p-6">
+              <h2 className="text-lg font-bold text-ocean-900 mb-4">Social Media Links</h2>
+              <p className="text-sm text-ocean-600 mb-4">
+                Add your social media links to display in the footer
+              </p>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-ocean-700 mb-1">
+                    WhatsApp Link
+                  </label>
+                  <input
+                    type="url"
+                    name="whatsapp"
+                    value={settings.socialLinks?.whatsapp || ''}
+                    onChange={handleSocialChange}
+                    className="input-field"
+                    placeholder="https://wa.me/919876543210"
+                  />
+                  <p className="text-xs text-ocean-500 mt-1">
+                    Format: https://wa.me/919876543210
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-ocean-700 mb-1">
+                    Instagram Link
+                  </label>
+                  <input
+                    type="url"
+                    name="instagram"
+                    value={settings.socialLinks?.instagram || ''}
+                    onChange={handleSocialChange}
+                    className="input-field"
+                    placeholder="https://instagram.com/yourbusiness"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-ocean-700 mb-1">
+                    Facebook Link
+                  </label>
+                  <input
+                    type="url"
+                    name="facebook"
+                    value={settings.socialLinks?.facebook || ''}
+                    onChange={handleSocialChange}
+                    className="input-field"
+                    placeholder="https://facebook.com/yourbusiness"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-ocean-700 mb-1">
+                    Twitter/X Link
+                  </label>
+                  <input
+                    type="url"
+                    name="twitter"
+                    value={settings.socialLinks?.twitter || ''}
+                    onChange={handleSocialChange}
+                    className="input-field"
+                    placeholder="https://twitter.com/yourbusiness"
                   />
                 </div>
               </div>
