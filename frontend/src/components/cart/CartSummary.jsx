@@ -4,6 +4,7 @@ import { FiTruck, FiPackage, FiArrowRight } from 'react-icons/fi';
 const CartSummary = ({ summary, showCheckoutButton = true }) => {
   const {
     subtotal,
+    processingCharge = 0,
     deliveryCharge,
     packagingCharge,
     discount = 0,
@@ -22,6 +23,16 @@ const CartSummary = ({ summary, showCheckoutButton = true }) => {
           <span>Subtotal</span>
           <span>₹{subtotal.toFixed(0)}</span>
         </div>
+
+        {/* Processing Charges */}
+        {processingCharge > 0 && (
+          <div className="flex justify-between text-ocean-700">
+            <span className="flex items-center gap-1">
+              Processing (cleaning/peeling)
+            </span>
+            <span>₹{processingCharge.toFixed(0)}</span>
+          </div>
+        )}
 
         {/* Delivery */}
         <div className="flex justify-between text-ocean-700">

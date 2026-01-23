@@ -120,6 +120,15 @@ const AdminOrders = () => {
             <Link to="/admin/orders" className="px-4 py-3 text-sm font-medium text-ocean-900 border-b-2 border-ocean-600">
               Orders
             </Link>
+            <Link to="/admin/customers" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Customers
+            </Link>
+            <Link to="/admin/pages" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Pages
+            </Link>
+            <Link to="/admin/settings" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Settings
+            </Link>
           </div>
         </div>
       </nav>

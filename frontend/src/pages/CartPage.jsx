@@ -3,10 +3,12 @@ import { FiShoppingCart, FiTrash2, FiArrowRight } from 'react-icons/fi';
 import CartItem from '../components/cart/CartItem';
 import CartSummary from '../components/cart/CartSummary';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const CartPage = () => {
   const { items, summary, loading, clearCart } = useCart();
+  const { settings, getRemainingForFreeDelivery, qualifiesForFreeDelivery } = useSettings();
 
   if (loading && items.length === 0) {
     return (
@@ -67,15 +69,15 @@ const CartPage = () => {
             ))}
 
             {/* Free delivery message */}
-            {summary.subtotal < 500 && (
+            {!qualifiesForFreeDelivery(summary.subtotal) && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
                 <p className="text-yellow-800 text-sm">
-                  Add <strong>₹{(500 - summary.subtotal).toFixed(0)}</strong> more for FREE delivery!
+                  Add <strong>₹{getRemainingForFreeDelivery(summary.subtotal).toFixed(0)}</strong> more for FREE delivery!
                 </p>
                 <div className="w-full bg-yellow-200 rounded-full h-2 mt-2">
                   <div
                     className="bg-yellow-500 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(100, (summary.subtotal / 500) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (summary.subtotal / settings.freeDeliveryThreshold) * 100)}%` }}
                   />
                 </div>
               </div>

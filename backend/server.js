@@ -18,6 +18,8 @@ const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/orders');
 const adminRoutes = require('./routes/admin');
 const webhookRoutes = require('./routes/webhook');
+const settingsRoutes = require('./routes/settings');
+const pagesRoutes = require('./routes/pages');
 
 const app = express();
 const server = http.createServer(app);
@@ -91,6 +93,8 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/pages', pagesRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

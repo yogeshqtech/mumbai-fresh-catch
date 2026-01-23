@@ -93,11 +93,26 @@ const generateInvoice = async (order) => {
           doc.rect(tableLeft, yPosition - 5, 500, 25).fill('#f8fafc');
         }
 
+        // Build item name with processing options
+        let itemName = item.name;
+        const processing = item.processing || {};
+        const processingLabels = [];
+        if (processing.cleaning) processingLabels.push('Cleaning');
+        if (processing.peeling) processingLabels.push('Peeling');
+        if (processing.cutting) processingLabels.push('Cutting');
+        if (processing.deveining) processingLabels.push('Deveining');
+        if (processingLabels.length > 0) {
+          itemName += ` (+ ${processingLabels.join(', ')})`;
+        }
+
+        // Calculate item total including processing
+        const itemTotal = item.subtotal + (item.processingCharge || 0);
+
         doc.fillColor(textColor)
-          .text(item.name, tableLeft + 10, yPosition, { width: 220 })
+          .text(itemName, tableLeft + 10, yPosition, { width: 220 })
           .text(`${item.quantity} ${item.unit}`, tableLeft + 250, yPosition)
           .text(`₹${item.price.toFixed(2)}`, tableLeft + 330, yPosition)
-          .text(`₹${item.subtotal.toFixed(2)}`, tableLeft + 420, yPosition);
+          .text(`₹${itemTotal.toFixed(2)}`, tableLeft + 420, yPosition);
 
         yPosition += 25;
       });
@@ -110,6 +125,12 @@ const generateInvoice = async (order) => {
       doc.fontSize(10)
         .text('Subtotal:', tableLeft + 300, yPosition)
         .text(`₹${order.pricing.subtotal.toFixed(2)}`, tableLeft + 420, yPosition);
+
+      if (order.pricing.processingCharge > 0) {
+        yPosition += 18;
+        doc.text('Processing (cleaning/peeling):', tableLeft + 300, yPosition)
+          .text(`₹${order.pricing.processingCharge.toFixed(2)}`, tableLeft + 420, yPosition);
+      }
 
       yPosition += 18;
       doc.text('Delivery Charge:', tableLeft + 300, yPosition)

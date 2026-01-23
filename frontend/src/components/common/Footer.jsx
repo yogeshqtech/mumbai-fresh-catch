@@ -88,19 +88,19 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <a href="#" className="text-ocean-300 hover:text-white transition-colors text-sm">
+                <Link to="/page/delivery-areas" className="text-ocean-300 hover:text-white transition-colors text-sm">
                   Delivery Areas
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-ocean-300 hover:text-white transition-colors text-sm">
+                <Link to="/page/return-policy" className="text-ocean-300 hover:text-white transition-colors text-sm">
                   Return Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="text-ocean-300 hover:text-white transition-colors text-sm">
+                <Link to="/page/faqs" className="text-ocean-300 hover:text-white transition-colors text-sm">
                   FAQs
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -147,12 +147,12 @@ const Footer = () => {
               © {new Date().getFullYear()} Mumbai Fresh Catch. All rights reserved.
             </p>
             <div className="flex gap-6">
-              <a href="#" className="text-ocean-400 hover:text-white text-sm">
+              <Link to="/page/privacy-policy" className="text-ocean-400 hover:text-white text-sm">
                 Privacy Policy
-              </a>
-              <a href="#" className="text-ocean-400 hover:text-white text-sm">
+              </Link>
+              <Link to="/page/terms-of-service" className="text-ocean-400 hover:text-white text-sm">
                 Terms of Service
-              </a>
+              </Link>
             </div>
           </div>
         </div>

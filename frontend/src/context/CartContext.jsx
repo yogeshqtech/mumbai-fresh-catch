@@ -102,6 +102,24 @@ export const CartProvider = ({ children }) => {
     }
   }, [fetchCart]);
 
+  const updateProcessing = useCallback(async (itemId, processing) => {
+    try {
+      // Find the current item to get its quantity
+      const item = items.find(i => i._id === itemId);
+      if (!item) return { success: false };
+
+      const response = await cartAPI.update(itemId, item.quantity, processing);
+      if (response.data.success) {
+        await fetchCart();
+        return { success: true };
+      }
+    } catch (error) {
+      const message = error.response?.data?.message || 'Failed to update processing options';
+      toast.error(message);
+      return { success: false, error: message };
+    }
+  }, [items, fetchCart]);
+
   const removeFromCart = useCallback(async (itemId) => {
     try {
       setLoading(true);
@@ -155,6 +173,7 @@ export const CartProvider = ({ children }) => {
     fetchCart,
     addToCart,
     updateQuantity,
+    updateProcessing,
     removeFromCart,
     clearCart
   };

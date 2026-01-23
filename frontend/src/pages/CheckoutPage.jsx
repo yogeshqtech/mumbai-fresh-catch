@@ -1,13 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiMapPin, FiPlus, FiCheck } from 'react-icons/fi';
+import { FiMapPin, FiPlus, FiCheck, FiInfo } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import CartSummary from '../components/cart/CartSummary';
 import AddressForm from '../components/checkout/AddressForm';
+import MockPaymentModal from '../components/checkout/MockPaymentModal';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { orderAPI } from '../services/api';
 import toast from 'react-hot-toast';
+
+// Get base URL for images (remove /api suffix)
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const IMAGE_BASE_URL = API_URL.replace(/\/api$/, '');
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -18,6 +23,8 @@ const CheckoutPage = () => {
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showMockPayment, setShowMockPayment] = useState(false);
+  const [currentOrder, setCurrentOrder] = useState(null);
 
   // Set default address
   useEffect(() => {
@@ -61,6 +68,40 @@ const CheckoutPage = () => {
     });
   };
 
+  const handleMockPaymentSuccess = async () => {
+    try {
+      // Get mock payment credentials from backend
+      const mockPaymentResponse = await orderAPI.processMockPayment(currentOrder._id);
+
+      if (!mockPaymentResponse.data.success) {
+        throw new Error('Failed to process mock payment');
+      }
+
+      const mockPayment = mockPaymentResponse.data.data;
+
+      // Verify the mock payment
+      const verifyResponse = await orderAPI.verifyPayment(currentOrder._id, {
+        razorpay_order_id: mockPayment.razorpay_order_id,
+        razorpay_payment_id: mockPayment.razorpay_payment_id,
+        razorpay_signature: mockPayment.razorpay_signature
+      });
+
+      if (verifyResponse.data.success) {
+        // Clear frontend cart
+        clearCart();
+        toast.success('Payment successful!');
+        setShowMockPayment(false);
+        navigate(`/order-success/${currentOrder._id}`);
+      } else {
+        throw new Error('Payment verification failed');
+      }
+    } catch (error) {
+      console.error('Mock payment error:', error);
+      toast.error('Payment processing failed. Please try again.');
+      setShowMockPayment(false);
+    }
+  };
+
   const handlePayment = async () => {
     if (!selectedAddressId) {
       toast.error('Please select a delivery address');
@@ -81,9 +122,17 @@ const CheckoutPage = () => {
         throw new Error(orderResponse.data.message);
       }
 
-      const { order, razorpayOrder } = orderResponse.data.data;
+      const { order, razorpayOrder, mockMode } = orderResponse.data.data;
 
-      // Load Razorpay
+      // If in mock mode, show mock payment modal
+      if (mockMode) {
+        setCurrentOrder(order);
+        setShowMockPayment(true);
+        setLoading(false);
+        return;
+      }
+
+      // Load Razorpay for real payment
       const loaded = await loadRazorpay();
       if (!loaded) {
         throw new Error('Failed to load payment gateway');
@@ -107,6 +156,8 @@ const CheckoutPage = () => {
             });
 
             if (verifyResponse.data.success) {
+              // Clear frontend cart
+              clearCart();
               toast.success('Payment successful!');
               navigate(`/order-success/${order._id}`);
             } else {
@@ -266,25 +317,52 @@ const CheckoutPage = () => {
                 Order Items ({items.length})
               </h2>
               <div className="divide-y divide-ocean-100">
-                {items.map((item) => (
-                  <div key={item._id} className="py-3 flex items-center gap-4">
-                    <img
-                      src={item.product.image || '/placeholder-fish.png'}
-                      alt={item.product.name}
-                      className="w-16 h-16 object-cover rounded-lg"
-                    />
-                    <div className="flex-1">
-                      <p className="font-medium text-ocean-900">{item.product.name}</p>
-                      <p className="text-sm text-ocean-500">
-                        {item.quantity} {item.unit} × ₹{item.product.price}
+                {items.map((item) => {
+                  const processing = item.processing || {};
+                  const hasProcessing = processing.cleaning || processing.peeling || processing.cutting || processing.deveining;
+                  const processingLabels = [];
+                  if (processing.cleaning) processingLabels.push('Cleaning');
+                  if (processing.peeling) processingLabels.push('Peeling');
+                  if (processing.cutting) processingLabels.push('Cutting');
+                  if (processing.deveining) processingLabels.push('Deveining');
+
+                  return (
+                    <div key={item._id} className="py-3 flex items-center gap-4">
+                      <img
+                        src={item.product.images?.[0] ? `${IMAGE_BASE_URL}${item.product.images[0]}` : (item.product.image ? `${IMAGE_BASE_URL}${item.product.image}` : '/placeholder-fish.png')}
+                        alt={item.product.name}
+                        className="w-16 h-16 object-cover rounded-lg"
+                      />
+                      <div className="flex-1">
+                        <p className="font-medium text-ocean-900">{item.product.name}</p>
+                        <p className="text-sm text-ocean-500">
+                          {item.quantity} {item.unit} × ₹{item.product.price}
+                        </p>
+                        {hasProcessing && (
+                          <p className="text-xs text-ocean-600 mt-1">
+                            + {processingLabels.join(', ')}
+                          </p>
+                        )}
+                      </div>
+                      <p className="font-bold text-ocean-700">
+                        ₹{(item.product.price * item.quantity).toFixed(0)}
                       </p>
                     </div>
-                    <p className="font-bold text-ocean-700">
-                      ₹{(item.product.price * item.quantity).toFixed(0)}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
+
+              {/* Weight reduction notice for processed items */}
+              {items.some(item => item.processing?.cleaning || item.processing?.peeling || item.processing?.deveining) && (
+                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <p className="text-sm text-amber-800 flex items-start gap-2">
+                    <FiInfo className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span>
+                      <strong>About processed items:</strong> After cleaning and processing, the final weight will be reduced by approximately 30-40% as shells, heads, and waste are removed. The price is based on the raw weight, and you'll receive the cleaned, ready-to-cook portion.
+                    </span>
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -300,6 +378,12 @@ const CheckoutPage = () => {
                   <span>Subtotal</span>
                   <span>₹{summary.subtotal.toFixed(0)}</span>
                 </div>
+                {summary.processingCharge > 0 && (
+                  <div className="flex justify-between text-ocean-700">
+                    <span>Processing (cleaning/peeling)</span>
+                    <span>₹{summary.processingCharge.toFixed(0)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-ocean-700">
                   <span>Delivery</span>
                   <span className={summary.deliveryCharge === 0 ? 'text-green-600' : ''}>
@@ -339,6 +423,14 @@ const CheckoutPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Mock Payment Modal */}
+      <MockPaymentModal
+        isOpen={showMockPayment}
+        onClose={() => setShowMockPayment(false)}
+        order={currentOrder}
+        onPaymentSuccess={handleMockPaymentSuccess}
+      />
     </div>
   );
 };

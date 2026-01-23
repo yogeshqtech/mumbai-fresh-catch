@@ -4,6 +4,7 @@ const { protect } = require('../middleware/auth');
 const {
   createOrder,
   verifyPayment,
+  processMockPayment,
   getOrders,
   getOrderById,
   downloadInvoice
@@ -16,6 +17,7 @@ router.post('/', createOrder);
 router.get('/', getOrders);
 router.get('/:orderId', getOrderById);
 router.post('/:orderId/verify-payment', verifyPayment);
+router.post('/:orderId/mock-payment', processMockPayment);
 router.get('/:orderId/invoice', downloadInvoice);
 
 module.exports = router;

@@ -15,6 +15,15 @@ const createProduct = async (req, res) => {
   try {
     const productData = req.body;
 
+    // Parse processingOptions if it's a JSON string
+    if (productData.processingOptions && typeof productData.processingOptions === 'string') {
+      try {
+        productData.processingOptions = JSON.parse(productData.processingOptions);
+      } catch (e) {
+        console.error('Error parsing processingOptions:', e);
+      }
+    }
+
     // Handle multiple image uploads (1-5 images required)
     if (req.files && req.files.length > 0) {
       const imagePaths = req.files.map(file => `/uploads/products/${file.filename}`);
@@ -60,6 +69,15 @@ const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+
+    // Parse processingOptions if it's a JSON string
+    if (updates.processingOptions && typeof updates.processingOptions === 'string') {
+      try {
+        updates.processingOptions = JSON.parse(updates.processingOptions);
+      } catch (e) {
+        console.error('Error parsing processingOptions:', e);
+      }
+    }
 
     const oldProduct = await Product.findById(id);
     if (!oldProduct) {
@@ -607,6 +625,276 @@ const uploadImage = async (req, res) => {
   }
 };
 
+// ============== CUSTOMER MANAGEMENT ==============
+
+// @desc    Get all customers
+// @route   GET /api/admin/customers
+// @access  Admin
+const getAllCustomers = async (req, res) => {
+  try {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      status = 'all',
+      sortBy = 'createdAt',
+      sortOrder = 'desc'
+    } = req.query;
+
+    // Build query
+    const query = { role: 'customer' };
+
+    // Search by name, email, or phone
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    // Filter by status
+    if (status === 'active') {
+      query.isActive = true;
+    } else if (status === 'inactive') {
+      query.isActive = false;
+    }
+
+    // Sort options
+    const sortOptions = {};
+    sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [customers, total] = await Promise.all([
+      User.find(query)
+        .select('-password -phoneOTP -cart -wishlist')
+        .sort(sortOptions)
+        .skip(skip)
+        .limit(Number(limit)),
+      User.countDocuments(query)
+    ]);
+
+    // Get order counts for each customer
+    const customersWithStats = await Promise.all(
+      customers.map(async (customer) => {
+        const orderCount = await Order.countDocuments({ user: customer._id });
+        const totalSpent = await Order.aggregate([
+          { $match: { user: customer._id, 'payment.status': 'completed' } },
+          { $group: { _id: null, total: { $sum: '$pricing.total' } } }
+        ]);
+
+        return {
+          ...customer.toObject(),
+          orderCount,
+          totalSpent: totalSpent[0]?.total || 0
+        };
+      })
+    );
+
+    res.json({
+      success: true,
+      data: {
+        customers: customersWithStats,
+        pagination: {
+          total,
+          page: Number(page),
+          pages: Math.ceil(total / Number(limit)),
+          limit: Number(limit)
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Get All Customers Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching customers'
+    });
+  }
+};
+
+// @desc    Get customer by ID
+// @route   GET /api/admin/customers/:id
+// @access  Admin
+const getCustomerById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const customer = await User.findById(id)
+      .select('-password -phoneOTP')
+      .populate('orderHistory');
+
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: 'Customer not found'
+      });
+    }
+
+    // Get customer's orders with details
+    const orders = await Order.find({ user: id })
+      .sort({ createdAt: -1 })
+      .limit(10);
+
+    // Calculate stats
+    const stats = await Order.aggregate([
+      { $match: { user: customer._id } },
+      {
+        $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          completedOrders: {
+            $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] }
+          },
+          totalSpent: {
+            $sum: { $cond: [{ $eq: ['$payment.status', 'completed'] }, '$pricing.total', 0] }
+          }
+        }
+      }
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        customer,
+        recentOrders: orders,
+        stats: stats[0] || { totalOrders: 0, completedOrders: 0, totalSpent: 0 }
+      }
+    });
+  } catch (error) {
+    console.error('Get Customer By ID Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching customer'
+    });
+  }
+};
+
+// @desc    Update customer status (activate/deactivate)
+// @route   PUT /api/admin/customers/:id/status
+// @access  Admin
+const updateCustomerStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { isActive } = req.body;
+
+    const customer = await User.findById(id);
+
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: 'Customer not found'
+      });
+    }
+
+    if (customer.role === 'admin') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot modify admin status'
+      });
+    }
+
+    customer.isActive = isActive;
+    await customer.save();
+
+    res.json({
+      success: true,
+      message: `Customer ${isActive ? 'activated' : 'deactivated'} successfully`,
+      data: { customer }
+    });
+  } catch (error) {
+    console.error('Update Customer Status Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating customer status'
+    });
+  }
+};
+
+// @desc    Get customer statistics
+// @route   GET /api/admin/customers/stats
+// @access  Admin
+const getCustomerStats = async (req, res) => {
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+
+    const [
+      totalCustomers,
+      activeCustomers,
+      newCustomersToday,
+      newCustomersThisMonth,
+      newCustomersLastMonth
+    ] = await Promise.all([
+      User.countDocuments({ role: 'customer' }),
+      User.countDocuments({ role: 'customer', isActive: true }),
+      User.countDocuments({ role: 'customer', createdAt: { $gte: today } }),
+      User.countDocuments({ role: 'customer', createdAt: { $gte: thisMonth } }),
+      User.countDocuments({
+        role: 'customer',
+        createdAt: { $gte: lastMonth, $lt: thisMonth }
+      })
+    ]);
+
+    // Top customers by order value
+    const topCustomers = await Order.aggregate([
+      { $match: { 'payment.status': 'completed' } },
+      {
+        $group: {
+          _id: '$user',
+          totalSpent: { $sum: '$pricing.total' },
+          orderCount: { $sum: 1 }
+        }
+      },
+      { $sort: { totalSpent: -1 } },
+      { $limit: 5 },
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'customer'
+        }
+      },
+      { $unwind: '$customer' },
+      {
+        $project: {
+          _id: '$customer._id',
+          name: '$customer.name',
+          email: '$customer.email',
+          totalSpent: 1,
+          orderCount: 1
+        }
+      }
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        total: totalCustomers,
+        active: activeCustomers,
+        inactive: totalCustomers - activeCustomers,
+        newToday: newCustomersToday,
+        newThisMonth: newCustomersThisMonth,
+        newLastMonth: newCustomersLastMonth,
+        growthRate: newCustomersLastMonth > 0
+          ? Math.round(((newCustomersThisMonth - newCustomersLastMonth) / newCustomersLastMonth) * 100)
+          : 100,
+        topCustomers
+      }
+    });
+  } catch (error) {
+    console.error('Get Customer Stats Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching customer statistics'
+    });
+  }
+};
+
 module.exports = {
   // Products
   createProduct,
@@ -626,5 +914,11 @@ module.exports = {
   updateOrderStatus,
 
   // Dashboard
-  getDashboardStats
+  getDashboardStats,
+
+  // Customers
+  getAllCustomers,
+  getCustomerById,
+  updateCustomerStatus,
+  getCustomerStats
 };

@@ -103,6 +103,13 @@ const userSchema = new mongoose.Schema({
       type: String,
       enum: ['kg', 'piece'],
       default: 'kg'
+    },
+    // Processing options selected by customer
+    processing: {
+      cleaning: { type: Boolean, default: false },
+      peeling: { type: Boolean, default: false },
+      cutting: { type: Boolean, default: false },
+      deveining: { type: Boolean, default: false }
     }
   }],
   wishlist: [{
@@ -173,6 +180,16 @@ userSchema.methods.setDefaultAddress = function(addressId) {
 userSchema.virtual('formattedPhone').get(function() {
   if (!this.phone) return '';
   return this.phone.replace(/^\+91/, '+91 ').replace(/(\d{5})(\d{5})/, '$1 $2');
+});
+
+// Virtual for profile picture with default fallback
+userSchema.virtual('avatar').get(function() {
+  if (this.profilePicture && this.profilePicture.length > 0) {
+    return this.profilePicture;
+  }
+  // Generate a default avatar using UI Avatars API based on user's name
+  const name = encodeURIComponent(this.name || 'User');
+  return `https://ui-avatars.com/api/?name=${name}&background=0c4a6e&color=fff&size=128&bold=true`;
 });
 
 // Ensure virtuals are included in JSON

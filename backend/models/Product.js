@@ -121,6 +121,70 @@ const productSchema = new mongoose.Schema({
   soldCount: {
     type: Number,
     default: 0
+  },
+
+  // Processing/Preparation services
+  processingOptions: {
+    // Cleaning service
+    cleaningAvailable: {
+      type: Boolean,
+      default: false
+    },
+    cleaningCharge: {
+      type: Number,
+      default: 0,
+      min: [0, 'Cleaning charge cannot be negative']
+    },
+    cleaningChargeType: {
+      type: String,
+      enum: ['per_kg', 'per_unit', 'flat'],
+      default: 'per_kg'
+    },
+    // Peeling service (for prawns, shrimp, etc.)
+    peelingAvailable: {
+      type: Boolean,
+      default: false
+    },
+    peelingCharge: {
+      type: Number,
+      default: 0,
+      min: [0, 'Peeling charge cannot be negative']
+    },
+    peelingChargeType: {
+      type: String,
+      enum: ['per_kg', 'per_unit', 'flat'],
+      default: 'per_kg'
+    },
+    // Cutting service
+    cuttingAvailable: {
+      type: Boolean,
+      default: false
+    },
+    cuttingCharge: {
+      type: Number,
+      default: 0,
+      min: [0, 'Cutting charge cannot be negative']
+    },
+    cuttingChargeType: {
+      type: String,
+      enum: ['per_kg', 'per_unit', 'flat'],
+      default: 'per_kg'
+    },
+    // De-veining (for prawns)
+    deveiningAvailable: {
+      type: Boolean,
+      default: false
+    },
+    deveiningCharge: {
+      type: Number,
+      default: 0,
+      min: [0, 'Deveining charge cannot be negative']
+    },
+    deveiningChargeType: {
+      type: String,
+      enum: ['per_kg', 'per_unit', 'flat'],
+      default: 'per_kg'
+    }
   }
 }, {
   timestamps: true

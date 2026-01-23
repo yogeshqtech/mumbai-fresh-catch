@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const User = require('../models/User');
 const Product = require('../models/Product');
+const Settings = require('../models/Settings');
 
 // @desc    Get user's cart
 // @route   GET /api/cart
@@ -10,7 +11,7 @@ const Product = require('../models/Product');
 router.get('/', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id)
-      .populate('cart.product', 'name slug price image stock isAvailable unit');
+      .populate('cart.product', 'name slug price image images stock isAvailable unit minQuantity quantityStep processingOptions');
 
     // Filter out unavailable products and calculate totals
     const validCartItems = user.cart.filter(item =>
@@ -23,14 +24,39 @@ router.get('/', protect, async (req, res) => {
       await user.save();
     }
 
-    // Calculate totals
-    const subtotal = validCartItems.reduce((sum, item) => {
-      return sum + (item.product.price * item.quantity);
-    }, 0);
+    // Get settings for delivery calculation
+    const settings = await Settings.getSettings();
 
-    const deliveryCharge = subtotal >= 500 ? 0 : 40;
-    const packagingCharge = 20;
-    const total = subtotal + deliveryCharge + packagingCharge;
+    // Calculate totals including processing charges
+    let subtotal = 0;
+    let processingTotal = 0;
+
+    validCartItems.forEach(item => {
+      const itemPrice = item.product.price * item.quantity;
+      subtotal += itemPrice;
+
+      // Calculate processing charges
+      const po = item.product.processingOptions || {};
+      const processing = item.processing || {};
+
+      if (processing.cleaning && po.cleaningAvailable && po.cleaningCharge) {
+        processingTotal += po.cleaningCharge * item.quantity;
+      }
+      if (processing.peeling && po.peelingAvailable && po.peelingCharge) {
+        processingTotal += po.peelingCharge * item.quantity;
+      }
+      if (processing.cutting && po.cuttingAvailable && po.cuttingCharge) {
+        processingTotal += po.cuttingCharge * item.quantity;
+      }
+      if (processing.deveining && po.deveiningAvailable && po.deveiningCharge) {
+        processingTotal += po.deveiningCharge * item.quantity;
+      }
+    });
+
+    const orderSubtotal = subtotal + processingTotal;
+    const deliveryCharge = orderSubtotal >= settings.freeDeliveryThreshold ? 0 : settings.deliveryCharge;
+    const packagingCharge = settings.packagingCharge;
+    const total = orderSubtotal + deliveryCharge + packagingCharge;
 
     res.json({
       success: true,
@@ -39,6 +65,7 @@ router.get('/', protect, async (req, res) => {
         summary: {
           itemCount: validCartItems.length,
           subtotal,
+          processingCharge: processingTotal,
           deliveryCharge,
           packagingCharge,
           total
@@ -59,7 +86,7 @@ router.get('/', protect, async (req, res) => {
 // @access  Private
 router.post('/', protect, async (req, res) => {
   try {
-    const { productId, quantity, unit = 'kg' } = req.body;
+    const { productId, quantity, unit = 'kg', processing = {} } = req.body;
 
     if (!productId || !quantity) {
       return res.status(400).json({
@@ -85,6 +112,25 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
+    // Validate minimum quantity
+    const minQty = product.minQuantity || 0.5;
+    if (quantity < minQty) {
+      return res.status(400).json({
+        success: false,
+        message: `Minimum purchase quantity is ${minQty} ${product.unit}`
+      });
+    }
+
+    // Validate quantity step
+    const step = product.quantityStep || 0.5;
+    const remainder = ((quantity - minQty) * 100) % (step * 100);
+    if (remainder !== 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Quantity must be in increments of ${step} ${product.unit}`
+      });
+    }
+
     // Find user and update cart
     const user = await User.findById(req.user._id);
 
@@ -94,7 +140,7 @@ router.post('/', protect, async (req, res) => {
     );
 
     if (existingItemIndex > -1) {
-      // Update quantity
+      // Update quantity and processing options
       const newQuantity = user.cart[existingItemIndex].quantity + quantity;
 
       // Check stock for total quantity
@@ -106,16 +152,35 @@ router.post('/', protect, async (req, res) => {
       }
 
       user.cart[existingItemIndex].quantity = newQuantity;
+      // Update processing options if provided
+      if (Object.keys(processing).length > 0) {
+        user.cart[existingItemIndex].processing = {
+          cleaning: processing.cleaning || false,
+          peeling: processing.peeling || false,
+          cutting: processing.cutting || false,
+          deveining: processing.deveining || false
+        };
+      }
     } else {
-      // Add new item
-      user.cart.push({ product: productId, quantity, unit });
+      // Add new item with processing options
+      user.cart.push({
+        product: productId,
+        quantity,
+        unit,
+        processing: {
+          cleaning: processing.cleaning || false,
+          peeling: processing.peeling || false,
+          cutting: processing.cutting || false,
+          deveining: processing.deveining || false
+        }
+      });
     }
 
     await user.save();
 
     // Return updated cart
     const updatedUser = await User.findById(req.user._id)
-      .populate('cart.product', 'name slug price image stock isAvailable unit');
+      .populate('cart.product', 'name slug price image images stock isAvailable unit minQuantity quantityStep processingOptions');
 
     res.json({
       success: true,
@@ -137,7 +202,7 @@ router.post('/', protect, async (req, res) => {
 router.put('/:itemId', protect, async (req, res) => {
   try {
     const { itemId } = req.params;
-    const { quantity } = req.body;
+    const { quantity, processing } = req.body;
 
     if (!quantity || quantity < 0) {
       return res.status(400).json({
@@ -163,7 +228,7 @@ router.put('/:itemId', protect, async (req, res) => {
     if (quantity === 0) {
       user.cart.splice(itemIndex, 1);
     } else {
-      // Check stock
+      // Check stock and validate quantity
       const product = await Product.findById(user.cart[itemIndex].product);
       if (product.stock < quantity) {
         return res.status(400).json({
@@ -172,14 +237,43 @@ router.put('/:itemId', protect, async (req, res) => {
         });
       }
 
+      // Validate minimum quantity
+      const minQty = product.minQuantity || 0.5;
+      if (quantity < minQty) {
+        return res.status(400).json({
+          success: false,
+          message: `Minimum purchase quantity is ${minQty} ${product.unit}`
+        });
+      }
+
+      // Validate quantity step
+      const step = product.quantityStep || 0.5;
+      const remainder = ((quantity - minQty) * 100) % (step * 100);
+      if (remainder !== 0) {
+        return res.status(400).json({
+          success: false,
+          message: `Quantity must be in increments of ${step} ${product.unit}`
+        });
+      }
+
       user.cart[itemIndex].quantity = quantity;
+
+      // Update processing options if provided
+      if (processing) {
+        user.cart[itemIndex].processing = {
+          cleaning: processing.cleaning || false,
+          peeling: processing.peeling || false,
+          cutting: processing.cutting || false,
+          deveining: processing.deveining || false
+        };
+      }
     }
 
     await user.save();
 
     // Return updated cart
     const updatedUser = await User.findById(req.user._id)
-      .populate('cart.product', 'name slug price image stock isAvailable unit');
+      .populate('cart.product', 'name slug price image images stock isAvailable unit minQuantity quantityStep processingOptions');
 
     res.json({
       success: true,

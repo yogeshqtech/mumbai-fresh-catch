@@ -21,6 +21,10 @@ const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
+const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminPages = lazy(() => import('./pages/admin/AdminPages'));
+const ContentPage = lazy(() => import('./pages/ContentPage'));
 
 function App() {
   return (
@@ -35,6 +39,9 @@ function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:slug" element={<ProductDetailPage />} />
             <Route path="/category/:categorySlug" element={<ProductsPage />} />
+
+            {/* Content Pages */}
+            <Route path="/page/:slug" element={<ContentPage />} />
 
             {/* Protected customer routes */}
             <Route path="/cart" element={
@@ -83,6 +90,21 @@ function App() {
             <Route path="/admin/orders" element={
               <AdminRoute>
                 <AdminOrders />
+              </AdminRoute>
+            } />
+            <Route path="/admin/customers" element={
+              <AdminRoute>
+                <AdminCustomers />
+              </AdminRoute>
+            } />
+            <Route path="/admin/settings" element={
+              <AdminRoute>
+                <AdminSettings />
+              </AdminRoute>
+            } />
+            <Route path="/admin/pages" element={
+              <AdminRoute>
+                <AdminPages />
               </AdminRoute>
             } />
 

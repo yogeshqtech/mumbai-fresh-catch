@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { SettingsProvider } from './context/SettingsContext';
 import './index.css';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
@@ -14,9 +15,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
-        <AuthProvider>
-          <CartProvider>
-            <App />
+        <SettingsProvider>
+          <AuthProvider>
+            <CartProvider>
+              <App />
             <Toaster
               position="top-right"
               toastOptions={{
@@ -39,8 +41,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                 },
               }}
             />
-          </CartProvider>
-        </AuthProvider>
+            </CartProvider>
+          </AuthProvider>
+        </SettingsProvider>
       </BrowserRouter>
     </GoogleOAuthProvider>
   </React.StrictMode>

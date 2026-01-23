@@ -6,8 +6,10 @@ import { GiCrab, GiSquid } from 'react-icons/gi';
 import ProductCard from '../components/products/ProductCard';
 import { ProductGridSkeleton } from '../components/common/LoadingSpinner';
 import { productAPI, categoryAPI } from '../services/api';
+import { useSettings } from '../context/SettingsContext';
 
 const HomePage = () => {
+  const { settings, getFreeDeliveryMessage } = useSettings();
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ const HomePage = () => {
               <Link to="/products" className="btn-primary bg-white text-ocean-700 hover:bg-ocean-50 text-center">
                 Shop Now
               </Link>
-              <Link to="/category/fish" className="btn-secondary border-white text-white hover:bg-white/10 text-center">
+              <Link to="/category/fish" className="font-semibold py-2 px-4 rounded-lg border-2 border-white text-white hover:bg-white/10 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-ocean-700 text-center">
                 Browse Categories
               </Link>
             </div>
@@ -200,7 +202,7 @@ const HomePage = () => {
             Order Fresh Seafood Today!
           </h2>
           <p className="text-ocean-200 max-w-xl mx-auto mb-8">
-            Get the freshest catch delivered to your doorstep. Free delivery on orders above ₹500.
+            {settings.heroText} {getFreeDeliveryMessage()}
           </p>
           <Link to="/products" className="btn-primary bg-white text-ocean-700 hover:bg-ocean-50">
             Start Shopping

@@ -30,7 +30,19 @@ const AdminProducts = () => {
     stock: '',
     unit: 'kg',
     minQuantity: '0.5',
-    isFeatured: false
+    quantityStep: '0.5',
+    isFeatured: false,
+    // Processing options
+    processingOptions: {
+      cleaningAvailable: false,
+      cleaningCharge: '',
+      peelingAvailable: false,
+      peelingCharge: '',
+      cuttingAvailable: false,
+      cuttingCharge: '',
+      deveiningAvailable: false,
+      deveiningCharge: ''
+    }
   });
 
   // Multiple images state
@@ -107,6 +119,7 @@ const AdminProducts = () => {
 
   const handleEdit = (product) => {
     setEditingProduct(product);
+    const po = product.processingOptions || {};
     setFormData({
       name: product.name,
       localName: product.localName || '',
@@ -117,7 +130,18 @@ const AdminProducts = () => {
       stock: product.stock.toString(),
       unit: product.unit || 'kg',
       minQuantity: product.minQuantity?.toString() || '0.5',
-      isFeatured: product.isFeatured || false
+      quantityStep: product.quantityStep?.toString() || '0.5',
+      isFeatured: product.isFeatured || false,
+      processingOptions: {
+        cleaningAvailable: po.cleaningAvailable || false,
+        cleaningCharge: po.cleaningCharge?.toString() || '',
+        peelingAvailable: po.peelingAvailable || false,
+        peelingCharge: po.peelingCharge?.toString() || '',
+        cuttingAvailable: po.cuttingAvailable || false,
+        cuttingCharge: po.cuttingCharge?.toString() || '',
+        deveiningAvailable: po.deveiningAvailable || false,
+        deveiningCharge: po.deveiningCharge?.toString() || ''
+      }
     });
 
     // Set existing images
@@ -157,7 +181,18 @@ const AdminProducts = () => {
       stock: '',
       unit: 'kg',
       minQuantity: '0.5',
-      isFeatured: false
+      quantityStep: '0.5',
+      isFeatured: false,
+      processingOptions: {
+        cleaningAvailable: false,
+        cleaningCharge: '',
+        peelingAvailable: false,
+        peelingCharge: '',
+        cuttingAvailable: false,
+        cuttingCharge: '',
+        deveiningAvailable: false,
+        deveiningCharge: ''
+      }
     });
     setEditingProduct(null);
     setNewImageFiles([]);
@@ -188,7 +223,12 @@ const AdminProducts = () => {
 
       // Add form fields
       Object.entries(formData).forEach(([key, value]) => {
-        if (value !== '') data.append(key, value);
+        if (key === 'processingOptions') {
+          // Serialize processingOptions as JSON
+          data.append(key, JSON.stringify(value));
+        } else if (value !== '') {
+          data.append(key, value);
+        }
       });
 
       // Add new image files
@@ -275,6 +315,15 @@ const AdminProducts = () => {
             </Link>
             <Link to="/admin/orders" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
               Orders
+            </Link>
+            <Link to="/admin/customers" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Customers
+            </Link>
+            <Link to="/admin/pages" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Pages
+            </Link>
+            <Link to="/admin/settings" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
+              Settings
             </Link>
           </div>
         </div>
@@ -477,6 +526,34 @@ const AdminProducts = () => {
                   </div>
                 </div>
 
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-ocean-700 mb-1">Min Purchase Quantity</label>
+                    <input
+                      type="number"
+                      value={formData.minQuantity}
+                      onChange={(e) => setFormData({ ...formData, minQuantity: e.target.value })}
+                      className="input-field"
+                      min="0.25"
+                      step="0.25"
+                    />
+                    <p className="text-xs text-ocean-500 mt-1">Minimum quantity customer must buy</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-ocean-700 mb-1">Quantity Increment</label>
+                    <select
+                      value={formData.quantityStep}
+                      onChange={(e) => setFormData({ ...formData, quantityStep: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="0.25">0.25 (quarter increments)</option>
+                      <option value="0.5">0.5 (half increments)</option>
+                      <option value="1">1 (whole numbers only)</option>
+                    </select>
+                    <p className="text-xs text-ocean-500 mt-1">How much quantity increases per click</p>
+                  </div>
+                </div>
+
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -486,6 +563,130 @@ const AdminProducts = () => {
                   />
                   <span className="text-sm text-ocean-700">Featured product</span>
                 </label>
+
+                {/* Processing Options Section */}
+                <div className="border-t border-ocean-200 pt-4 mt-4">
+                  <h3 className="text-sm font-bold text-ocean-800 mb-3">Processing Services (Charges per kg)</h3>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Cleaning */}
+                    <div className="p-3 bg-ocean-50 rounded-lg">
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={formData.processingOptions.cleaningAvailable}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, cleaningAvailable: e.target.checked }
+                          })}
+                          className="w-4 h-4 text-ocean-600"
+                        />
+                        <span className="text-sm font-medium text-ocean-700">Cleaning Available</span>
+                      </label>
+                      {formData.processingOptions.cleaningAvailable && (
+                        <input
+                          type="number"
+                          placeholder="Charge (₹/kg)"
+                          value={formData.processingOptions.cleaningCharge}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, cleaningCharge: e.target.value }
+                          })}
+                          className="input-field text-sm"
+                          min="0"
+                        />
+                      )}
+                    </div>
+
+                    {/* Peeling */}
+                    <div className="p-3 bg-ocean-50 rounded-lg">
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={formData.processingOptions.peelingAvailable}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, peelingAvailable: e.target.checked }
+                          })}
+                          className="w-4 h-4 text-ocean-600"
+                        />
+                        <span className="text-sm font-medium text-ocean-700">Peeling Available</span>
+                      </label>
+                      {formData.processingOptions.peelingAvailable && (
+                        <input
+                          type="number"
+                          placeholder="Charge (₹/kg)"
+                          value={formData.processingOptions.peelingCharge}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, peelingCharge: e.target.value }
+                          })}
+                          className="input-field text-sm"
+                          min="0"
+                        />
+                      )}
+                    </div>
+
+                    {/* Cutting */}
+                    <div className="p-3 bg-ocean-50 rounded-lg">
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={formData.processingOptions.cuttingAvailable}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, cuttingAvailable: e.target.checked }
+                          })}
+                          className="w-4 h-4 text-ocean-600"
+                        />
+                        <span className="text-sm font-medium text-ocean-700">Cutting Available</span>
+                      </label>
+                      {formData.processingOptions.cuttingAvailable && (
+                        <input
+                          type="number"
+                          placeholder="Charge (₹/kg)"
+                          value={formData.processingOptions.cuttingCharge}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, cuttingCharge: e.target.value }
+                          })}
+                          className="input-field text-sm"
+                          min="0"
+                        />
+                      )}
+                    </div>
+
+                    {/* Deveining */}
+                    <div className="p-3 bg-ocean-50 rounded-lg">
+                      <label className="flex items-center gap-2 mb-2">
+                        <input
+                          type="checkbox"
+                          checked={formData.processingOptions.deveiningAvailable}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, deveiningAvailable: e.target.checked }
+                          })}
+                          className="w-4 h-4 text-ocean-600"
+                        />
+                        <span className="text-sm font-medium text-ocean-700">Deveining Available</span>
+                      </label>
+                      {formData.processingOptions.deveiningAvailable && (
+                        <input
+                          type="number"
+                          placeholder="Charge (₹/kg)"
+                          value={formData.processingOptions.deveiningCharge}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            processingOptions: { ...formData.processingOptions, deveiningCharge: e.target.value }
+                          })}
+                          className="input-field text-sm"
+                          min="0"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs text-ocean-500 mt-2">Enable services that apply to this product (e.g., peeling for prawns)</p>
+                </div>
 
                 <div className="flex gap-3 pt-4">
                   <button

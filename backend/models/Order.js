@@ -28,14 +28,24 @@ const orderItemSchema = new mongoose.Schema({
   subtotal: {
     type: Number,
     required: true
+  },
+  processing: {
+    cleaning: { type: Boolean, default: false },
+    peeling: { type: Boolean, default: false },
+    cutting: { type: Boolean, default: false },
+    deveining: { type: Boolean, default: false }
+  },
+  processingCharge: {
+    type: Number,
+    default: 0
   }
 });
 
 const orderSchema = new mongoose.Schema({
   orderNumber: {
     type: String,
-    unique: true,
-    required: true
+    unique: true
+    // Not required - auto-generated in pre-save hook
   },
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -79,6 +89,10 @@ const orderSchema = new mongoose.Schema({
     subtotal: {
       type: Number,
       required: true
+    },
+    processingCharge: {
+      type: Number,
+      default: 0
     },
     deliveryCharge: {
       type: Number,
@@ -250,15 +264,18 @@ orderSchema.methods.markPaymentComplete = function(paymentDetails) {
 // Calculate totals
 orderSchema.methods.calculateTotals = function() {
   this.pricing.subtotal = this.items.reduce((sum, item) => sum + item.subtotal, 0);
+  this.pricing.processingCharge = this.items.reduce((sum, item) => sum + (item.processingCharge || 0), 0);
 
-  // Free delivery for orders above 500
-  this.pricing.deliveryCharge = this.pricing.subtotal >= 500 ? 0 : 40;
+  // Free delivery for orders above 500 (including processing charges)
+  const orderSubtotal = this.pricing.subtotal + this.pricing.processingCharge;
+  this.pricing.deliveryCharge = orderSubtotal >= 500 ? 0 : 40;
 
   // Packaging charge
   this.pricing.packagingCharge = 20;
 
   // Calculate total
   this.pricing.total = this.pricing.subtotal +
+                       this.pricing.processingCharge +
                        this.pricing.deliveryCharge +
                        this.pricing.packagingCharge -
                        this.pricing.discount;

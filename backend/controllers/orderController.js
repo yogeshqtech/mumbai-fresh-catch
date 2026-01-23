@@ -1,7 +1,8 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
-const { createRazorpayOrder, verifyRazorpayPayment } = require('../services/paymentService');
+const Settings = require('../models/Settings');
+const { createRazorpayOrder, verifyRazorpayPayment, simulateMockPayment, isMockMode } = require('../services/paymentService');
 const { sendOrderConfirmation, sendOrderToAdmin } = require('../services/emailService');
 const { generateInvoice } = require('../services/pdfService');
 const path = require('path');
@@ -40,6 +41,7 @@ const createOrder = async (req, res) => {
     // Validate and prepare order items
     const orderItems = [];
     let subtotal = 0;
+    let processingTotal = 0;
 
     for (const cartItem of user.cart) {
       const product = await Product.findById(cartItem.product._id);
@@ -58,7 +60,44 @@ const createOrder = async (req, res) => {
         });
       }
 
+      // Validate minimum quantity
+      const minQty = product.minQuantity || 0.5;
+      if (cartItem.quantity < minQty) {
+        return res.status(400).json({
+          success: false,
+          message: `Minimum purchase quantity for ${product.name} is ${minQty} ${product.unit}`
+        });
+      }
+
+      // Validate quantity step (check if quantity follows the step increment)
+      const step = product.quantityStep || 0.5;
+      const remainder = ((cartItem.quantity - minQty) * 100) % (step * 100);
+      if (remainder !== 0) {
+        return res.status(400).json({
+          success: false,
+          message: `${product.name} must be purchased in increments of ${step} ${product.unit}`
+        });
+      }
+
       const itemSubtotal = product.price * cartItem.quantity;
+
+      // Calculate processing charges for this item
+      let itemProcessingCharge = 0;
+      const processing = cartItem.processing || {};
+      const po = product.processingOptions || {};
+
+      if (processing.cleaning && po.cleaningAvailable && po.cleaningCharge) {
+        itemProcessingCharge += po.cleaningCharge * cartItem.quantity;
+      }
+      if (processing.peeling && po.peelingAvailable && po.peelingCharge) {
+        itemProcessingCharge += po.peelingCharge * cartItem.quantity;
+      }
+      if (processing.cutting && po.cuttingAvailable && po.cuttingCharge) {
+        itemProcessingCharge += po.cuttingCharge * cartItem.quantity;
+      }
+      if (processing.deveining && po.deveiningAvailable && po.deveiningCharge) {
+        itemProcessingCharge += po.deveiningCharge * cartItem.quantity;
+      }
 
       orderItems.push({
         product: product._id,
@@ -67,16 +106,28 @@ const createOrder = async (req, res) => {
         price: product.price,
         quantity: cartItem.quantity,
         unit: cartItem.unit || product.unit,
-        subtotal: itemSubtotal
+        subtotal: itemSubtotal,
+        processing: {
+          cleaning: processing.cleaning || false,
+          peeling: processing.peeling || false,
+          cutting: processing.cutting || false,
+          deveining: processing.deveining || false
+        },
+        processingCharge: itemProcessingCharge
       });
 
       subtotal += itemSubtotal;
+      processingTotal += itemProcessingCharge;
     }
 
-    // Calculate pricing
-    const deliveryCharge = subtotal >= 500 ? 0 : 40;
-    const packagingCharge = 20;
-    const total = subtotal + deliveryCharge + packagingCharge;
+    // Get settings for pricing
+    const settings = await Settings.getSettings();
+
+    // Calculate pricing (free delivery based on subtotal + processing)
+    const orderSubtotal = subtotal + processingTotal;
+    const deliveryCharge = orderSubtotal >= settings.freeDeliveryThreshold ? 0 : settings.deliveryCharge;
+    const packagingCharge = settings.packagingCharge;
+    const total = orderSubtotal + deliveryCharge + packagingCharge;
 
     // Create order
     const order = new Order({
@@ -95,6 +146,7 @@ const createOrder = async (req, res) => {
       },
       pricing: {
         subtotal,
+        processingCharge: processingTotal,
         deliveryCharge,
         packagingCharge,
         total
@@ -129,14 +181,64 @@ const createOrder = async (req, res) => {
           status: order.status,
           payment: order.payment
         },
-        razorpayOrder
+        razorpayOrder,
+        mockMode: isMockMode() || (razorpayOrder && razorpayOrder.mock)
       }
     });
   } catch (error) {
     console.error('Create Order Error:', error);
+    console.error('Error Stack:', error.stack);
     res.status(500).json({
       success: false,
-      message: 'Error creating order'
+      message: 'Error creating order',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Simulate mock payment (for demo/testing)
+// @route   POST /api/orders/:orderId/mock-payment
+// @access  Private
+const processMockPayment = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    const order = await Order.findById(orderId).populate('user', 'name email phone');
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    if (order.user._id.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to access this order'
+      });
+    }
+
+    if (order.payment.status === 'completed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Payment already completed'
+      });
+    }
+
+    // Generate mock payment credentials
+    const mockPayment = simulateMockPayment(order.payment.razorpayOrderId);
+
+    res.json({
+      success: true,
+      message: 'Mock payment generated',
+      data: mockPayment
+    });
+  } catch (error) {
+    console.error('Mock Payment Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error processing mock payment'
     });
   }
 };
@@ -347,6 +449,7 @@ const downloadInvoice = async (req, res) => {
 module.exports = {
   createOrder,
   verifyPayment,
+  processMockPayment,
   getOrders,
   getOrderById,
   downloadInvoice

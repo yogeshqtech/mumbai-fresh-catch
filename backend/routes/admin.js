@@ -22,7 +22,13 @@ const {
   updateOrderStatus,
 
   // Dashboard
-  getDashboardStats
+  getDashboardStats,
+
+  // Customers
+  getAllCustomers,
+  getCustomerById,
+  updateCustomerStatus,
+  getCustomerStats
 } = require('../controllers/adminController');
 
 // All routes require admin authentication
@@ -50,5 +56,11 @@ router.delete('/categories/:id', deleteCategory);
 // Order routes
 router.get('/orders', getAllOrders);
 router.put('/orders/:id/status', updateOrderStatus);
+
+// Customer routes
+router.get('/customers/stats', getCustomerStats);
+router.get('/customers', getAllCustomers);
+router.get('/customers/:id', getCustomerById);
+router.put('/customers/:id/status', updateCustomerStatus);
 
 module.exports = router;

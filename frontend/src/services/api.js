@@ -73,9 +73,10 @@ export const categoryAPI = {
 // API methods for cart
 export const cartAPI = {
   get: () => api.get('/cart'),
-  add: (productId, quantity, unit = 'kg') =>
-    api.post('/cart', { productId, quantity, unit }),
-  update: (itemId, quantity) => api.put(`/cart/${itemId}`, { quantity }),
+  add: (productId, quantity, unit = 'kg', processing = {}) =>
+    api.post('/cart', { productId, quantity, unit, processing }),
+  update: (itemId, quantity, processing = null) =>
+    api.put(`/cart/${itemId}`, { quantity, ...(processing && { processing }) }),
   remove: (itemId) => api.delete(`/cart/${itemId}`),
   clear: () => api.delete('/cart')
 };
@@ -87,6 +88,8 @@ export const orderAPI = {
   getById: (id) => api.get(`/orders/${id}`),
   verifyPayment: (orderId, paymentData) =>
     api.post(`/orders/${orderId}/verify-payment`, paymentData),
+  processMockPayment: (orderId) =>
+    api.post(`/orders/${orderId}/mock-payment`),
   getInvoice: (id) => api.get(`/orders/${id}/invoice`, { responseType: 'blob' })
 };
 
@@ -118,7 +121,35 @@ export const adminAPI = {
 
   // Dashboard
   getDashboardStats: () => api.get('/admin/dashboard/stats'),
-  getLowStockProducts: () => api.get('/admin/products/low-stock')
+  getLowStockProducts: () => api.get('/admin/products/low-stock'),
+
+  // Customers
+  getCustomers: (params) => api.get('/admin/customers', { params }),
+  getCustomerById: (id) => api.get(`/admin/customers/${id}`),
+  updateCustomerStatus: (id, isActive) => api.put(`/admin/customers/${id}/status`, { isActive }),
+  getCustomerStats: () => api.get('/admin/customers/stats'),
+
+  // Settings
+  getSettings: () => api.get('/settings/admin'),
+  updateSettings: (data) => api.put('/settings', data),
+
+  // Pages
+  getPages: () => api.get('/pages/admin/all'),
+  getPageBySlug: (slug) => api.get(`/pages/admin/${slug}`),
+  updatePage: (slug, data) => api.put(`/pages/${slug}`, data),
+  createPage: (data) => api.post('/pages', data),
+  deletePage: (slug) => api.delete(`/pages/${slug}`)
+};
+
+// API methods for settings (public)
+export const settingsAPI = {
+  get: () => api.get('/settings')
+};
+
+// API methods for pages (public)
+export const pagesAPI = {
+  getAll: () => api.get('/pages'),
+  getBySlug: (slug) => api.get(`/pages/${slug}`)
 };
 
 export default api;
