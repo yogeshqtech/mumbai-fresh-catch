@@ -195,7 +195,7 @@ const ProductsPage = () => {
             />
 
             {/* Filter panel */}
-            <div className="fixed lg:static inset-y-0 left-0 w-80 lg:w-full bg-white lg:bg-transparent
+            <div className="fixed lg:static inset-y-0 left-0 w-[calc(100vw-3rem)] max-w-80 lg:w-full bg-white lg:bg-transparent
                           overflow-y-auto lg:overflow-visible z-50 lg:z-auto">
               {/* Mobile header */}
               <div className="lg:hidden flex items-center justify-between p-4 border-b border-ocean-100">

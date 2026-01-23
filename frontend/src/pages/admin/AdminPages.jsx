@@ -155,9 +155,9 @@ const AdminPages = () => {
       </header>
 
       {/* Navigation */}
-      <nav className="bg-white shadow-sm">
+      <nav className="bg-white shadow-sm overflow-x-auto">
         <div className="container-custom">
-          <div className="flex gap-1 overflow-x-auto">
+          <div className="flex gap-1 min-w-max">
             <Link to="/admin" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
               Dashboard
             </Link>

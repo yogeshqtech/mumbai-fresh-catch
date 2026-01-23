@@ -154,17 +154,17 @@ const CartItem = ({ item }) => {
                 <FiScissors className="w-3 h-3" />
                 Processing Services (per {unit})
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
                 {processingOptions.cleaningAvailable && (
                   <label className="flex items-center gap-1.5 text-xs cursor-pointer">
                     <input
                       type="checkbox"
                       checked={processing.cleaning}
                       onChange={() => handleProcessingChange('cleaning')}
-                      className="w-3.5 h-3.5 text-ocean-600 rounded"
+                      className="w-3.5 h-3.5 text-ocean-600 rounded flex-shrink-0"
                     />
                     <span className="text-ocean-700">
-                      Cleaning <span className="text-ocean-500">(+₹{processingOptions.cleaningCharge}/{unit})</span>
+                      Cleaning <span className="text-ocean-500 whitespace-nowrap">(+₹{processingOptions.cleaningCharge})</span>
                     </span>
                   </label>
                 )}
@@ -174,10 +174,10 @@ const CartItem = ({ item }) => {
                       type="checkbox"
                       checked={processing.peeling}
                       onChange={() => handleProcessingChange('peeling')}
-                      className="w-3.5 h-3.5 text-ocean-600 rounded"
+                      className="w-3.5 h-3.5 text-ocean-600 rounded flex-shrink-0"
                     />
                     <span className="text-ocean-700">
-                      Peeling <span className="text-ocean-500">(+₹{processingOptions.peelingCharge}/{unit})</span>
+                      Peeling <span className="text-ocean-500 whitespace-nowrap">(+₹{processingOptions.peelingCharge})</span>
                     </span>
                   </label>
                 )}
@@ -187,25 +187,25 @@ const CartItem = ({ item }) => {
                       type="checkbox"
                       checked={processing.cutting}
                       onChange={() => handleProcessingChange('cutting')}
-                      className="w-3.5 h-3.5 text-ocean-600 rounded"
+                      className="w-3.5 h-3.5 text-ocean-600 rounded flex-shrink-0"
                     />
                     <span className="text-ocean-700">
-                      Cutting <span className="text-ocean-500">(+₹{processingOptions.cuttingCharge}/{unit})</span>
+                      Cutting <span className="text-ocean-500 whitespace-nowrap">(+₹{processingOptions.cuttingCharge})</span>
                     </span>
                   </label>
                 )}
                 {processingOptions.deveiningAvailable && (
-                  <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs cursor-pointer col-span-2 sm:col-span-1">
                     <input
                       type="checkbox"
                       checked={processing.deveining}
                       onChange={() => handleProcessingChange('deveining')}
-                      className="w-3.5 h-3.5 text-ocean-600 rounded"
+                      className="w-3.5 h-3.5 text-ocean-600 rounded flex-shrink-0"
                     />
                     <span className="text-ocean-700">
-                      Deveining <span className="text-ocean-500">(+₹{processingOptions.deveiningCharge}/{unit})</span>
+                      Deveining <span className="text-ocean-500 whitespace-nowrap">(+₹{processingOptions.deveiningCharge})</span>
                       {!processing.peeling && (
-                        <span className="text-ocean-400 italic ml-1">- requires peeling</span>
+                        <span className="text-ocean-400 italic text-[10px] block sm:inline sm:ml-1">requires peeling</span>
                       )}
                     </span>
                   </label>

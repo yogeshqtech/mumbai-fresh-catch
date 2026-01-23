@@ -327,13 +327,13 @@ const CheckoutPage = () => {
                   if (processing.deveining) processingLabels.push('Deveining');
 
                   return (
-                    <div key={item._id} className="py-3 flex items-center gap-4">
+                    <div key={item._id} className="py-3 flex items-center gap-2 sm:gap-4">
                       <img
                         src={item.product.images?.[0] ? `${IMAGE_BASE_URL}${item.product.images[0]}` : (item.product.image ? `${IMAGE_BASE_URL}${item.product.image}` : '/placeholder-fish.png')}
                         alt={item.product.name}
-                        className="w-16 h-16 object-cover rounded-lg"
+                        className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-lg flex-shrink-0"
                       />
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium text-ocean-900">{item.product.name}</p>
                         <p className="text-sm text-ocean-500">
                           {item.quantity} {item.unit} × ₹{item.product.price}

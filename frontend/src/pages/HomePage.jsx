@@ -122,8 +122,8 @@ const HomePage = () => {
       {/* Categories Section */}
       <section className="section bg-ocean-50">
         <div className="container-custom">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-display font-bold text-ocean-900 mb-4">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-ocean-900 mb-4">
               Shop by Category
             </h2>
             <p className="text-ocean-600 max-w-2xl mx-auto">
@@ -162,7 +162,7 @@ const HomePage = () => {
         <div className="container-custom">
           <div className="flex justify-between items-center mb-8">
             <div>
-              <h2 className="text-3xl font-display font-bold text-ocean-900 mb-2">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-ocean-900 mb-2">
                 Today's Fresh Catch
               </h2>
               <p className="text-ocean-600">
@@ -198,7 +198,7 @@ const HomePage = () => {
       {/* CTA Section */}
       <section className="py-16 bg-ocean-800 text-white">
         <div className="container-custom text-center">
-          <h2 className="text-3xl font-display font-bold mb-4">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold mb-4">
             Order Fresh Seafood Today!
           </h2>
           <p className="text-ocean-200 max-w-xl mx-auto mb-8">

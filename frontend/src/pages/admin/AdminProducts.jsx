@@ -304,9 +304,9 @@ const AdminProducts = () => {
       </header>
 
       {/* Navigation */}
-      <nav className="bg-white shadow-sm">
+      <nav className="bg-white shadow-sm overflow-x-auto">
         <div className="container-custom">
-          <div className="flex gap-1">
+          <div className="flex gap-1 min-w-max">
             <Link to="/admin" className="px-4 py-3 text-sm font-medium text-ocean-600 hover:text-ocean-900">
               Dashboard
             </Link>
@@ -372,7 +372,7 @@ const AdminProducts = () => {
                   </label>
 
                   {/* Image Previews Grid */}
-                  <div className="grid grid-cols-5 gap-2 mb-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 mb-3">
                     {imagePreviews.map((preview, index) => (
                       <div key={index} className="relative aspect-square">
                         <img
@@ -709,7 +709,7 @@ const AdminProducts = () => {
         {/* Products Table */}
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[700px]">
               <thead className="bg-ocean-50">
                 <tr>
                   <th className="text-left p-4 text-sm font-medium text-ocean-700">Product</th>
